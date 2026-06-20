@@ -19,3 +19,6 @@ go.work.sum
 
 # Stray shell history (never commit)
 .bash_history
+
+# Local scratch / build artifacts (never commit)
+.scratch/

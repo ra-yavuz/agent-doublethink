@@ -117,6 +117,24 @@ func (r *Runtime) Post(ctx context.Context, kind Kind, body string) error {
 	if err != nil {
 		return fmt.Errorf("sealing beat: %w", err)
 	}
+
+	// Publish, reconnecting once on failure. The MCP server is long-lived but the
+	// WebSocket can idle out between tool calls (the broker or an intermediary closes
+	// an idle connection), so the first Publish may hit a dead socket. On any publish
+	// error we drop the stale connection, reattach (which also catches up), and retry
+	// once, rather than surfacing a transient "closed connection" to the agent.
+	if err := r.publishOnce(ctx, sealed); err != nil {
+		r.dropConn()
+		if rerr := r.Start(ctx); rerr != nil {
+			return fmt.Errorf("publish failed and reconnect failed: %w", rerr)
+		}
+		return r.publishOnce(ctx, sealed)
+	}
+	return nil
+}
+
+// publishOnce writes one sealed frame on the current connection.
+func (r *Runtime) publishOnce(ctx context.Context, sealed []byte) error {
 	r.mu.Lock()
 	conn := r.conn
 	r.mu.Unlock()
@@ -124,6 +142,18 @@ func (r *Runtime) Post(ctx context.Context, kind Kind, body string) error {
 		return errors.New("not connected")
 	}
 	return conn.Publish(ctx, sealed)
+}
+
+// dropConn closes and clears the current connection so the next Start reattaches.
+func (r *Runtime) dropConn() {
+	r.mu.Lock()
+	conn := r.conn
+	r.conn = nil
+	r.running = false
+	r.mu.Unlock()
+	if conn != nil {
+		_ = conn.Close()
+	}
 }
 
 // drainTimeout bounds how long Drain waits for the next frame before concluding
