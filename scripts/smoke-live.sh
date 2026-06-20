@@ -29,7 +29,7 @@ A_OUT="$(printf '%s\n' \
   "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"peer_join\",\"arguments\":{\"join\":\"$JOIN\"}}}" \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"peer_post","arguments":{"kind":"plan","body":"smoke: build the thing"}}}' \
   '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"peer_post","arguments":{"kind":"decision","body":"smoke: auth=ed25519"}}}' \
-  | CLAUDE_DOUBLETHINK_DIR="$A_DIR" "$BIN" mcp)"
+  | AGENT_DOUBLETHINK_DIR="$A_DIR" "$BIN" mcp)"
 echo "$A_OUT" | grep -q '"role A"\|role A\|created the channel' || { echo "$A_OUT"; echo "FAIL: A did not create as role A"; exit 1; }
 echo "PASS: A created the channel (role A)"
 
@@ -41,7 +41,7 @@ B_OUT="$(printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize"}' \
   "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"peer_join\",\"arguments\":{\"join\":\"$JOIN\"}}}" \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"peer_inbox","arguments":{}}}' \
-  | CLAUDE_DOUBLETHINK_DIR="$B_DIR" "$BIN" mcp)"
+  | AGENT_DOUBLETHINK_DIR="$B_DIR" "$BIN" mcp)"
 echo "$B_OUT" | grep -q 'role B\|joined as role B' || { echo "$B_OUT"; echo "FAIL: B did not join as role B"; exit 1; }
 echo "PASS: B joined the channel (role B, auto-discovered)"
 

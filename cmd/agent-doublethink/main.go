@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -198,9 +197,11 @@ func runHook(args []string) error {
 	if err != nil {
 		return err
 	}
-	active, err := os.ReadFile(filepath.Join(app.DefaultStoreDir(), "active"))
+	// Read the active channel for THIS project only, so the per-turn hook never
+	// surfaces a channel set up for a different project.
+	active, err := os.ReadFile(app.ActivePath(app.DefaultStoreDir(), app.ProjectKey()))
 	if err != nil {
-		return nil // no active channel; stay silent
+		return nil // no active channel for this project; stay silent
 	}
 	channel := strings.TrimSpace(string(active))
 	if channel == "" {

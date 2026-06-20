@@ -66,9 +66,16 @@ https://raw.githubusercontent.com/ra-yavuz/agent-doublethink/main/INSTALL-PROMPT
 
 The agent will download the right binary for your platform, register the MCP server
 in its own config, install the per-turn hook, ask you for the channel details
-(generating a secret if you do not have one), and connect. If you want a retention
-window longer than the public 7-day maximum, it will ask for an admin API key and a
-broker URL (your own doublethink instance).
+(generating a secret if you do not have one) and the retention window, and connect.
+If you want a window longer than the public 7-day maximum, it will ask for an admin
+API key and a broker URL (your own doublethink instance).
+
+Only one side does this first setup. When you start a new coordination, the agent
+finishes by handing you a single, self-contained message to give your partner: it
+names the install prompt and carries a join string that already encodes the broker
+endpoint, the channel, and the shared secret. Your partner's agent reads the same
+install prompt and joins with it, needing nothing else from you. Send that message
+over a trusted path, never the channel itself, because it contains the secret.
 
 ### Manual
 

@@ -57,19 +57,30 @@ func Join(ctx context.Context, store *Store, server, channel, secret string, ttl
 	// channel needs. An account or admin key is used only if one was already stored or
 	// supplied (to lift the window beyond the public maximum on a self-hosted broker).
 
-	role, err := client.CreateOrJoin(ctx, channel, secret, ttlSec)
-	if err != nil {
-		return nil, err
-	}
-	st.Role = string(role)
-	if err := store.Save(st); err != nil {
-		return nil, err
+	// Role is established ONCE, on the first join, from the broker's create-vs-exists
+	// answer (200 created => A, 409 exists => B). It must then stay stable: a later
+	// re-join (e.g. when a fresh MCP process reattaches before reading the inbox) would
+	// always see "exists" and, if we recomputed, flip the creator's role from A to B,
+	// after which it would derive the wrong direction keys and fail to decrypt its
+	// partner's messages. So if a role is already stored for this channel, keep it and
+	// do not call CreateOrJoin again.
+	created := false
+	if st.Role == "" {
+		role, err := client.CreateOrJoin(ctx, channel, secret, ttlSec)
+		if err != nil {
+			return nil, err
+		}
+		st.Role = string(role)
+		created = role == cc.RoleA
+		if err := store.Save(st); err != nil {
+			return nil, err
+		}
 	}
 
 	return &JoinResult{
 		Channel: channel,
-		Role:    string(role),
-		Created: role == cc.RoleA,
+		Role:    st.Role,
+		Created: created,
 		Server:  server,
 		TTLSec:  ttlSec,
 	}, nil

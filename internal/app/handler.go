@@ -17,9 +17,9 @@ import (
 )
 
 // DefaultStoreDir returns the per-user state directory (~/.agent-doublethink),
-// honoring CLAUDE_DOUBLETHINK_DIR for tests and custom setups.
+// honoring AGENT_DOUBLETHINK_DIR for tests and custom setups.
 func DefaultStoreDir() string {
-	if d := os.Getenv("CLAUDE_DOUBLETHINK_DIR"); d != "" {
+	if d := os.Getenv("AGENT_DOUBLETHINK_DIR"); d != "" {
 		return d
 	}
 	home, err := os.UserHomeDir()
@@ -31,25 +31,28 @@ func DefaultStoreDir() string {
 
 // Handler implements mcp.Handler against a coord runtime. It lazily binds to the
 // "active" channel: peer_join establishes it; the other tools operate on it. The
-// active channel is remembered in an `active` marker file so a fresh MCP process
-// (the host may relaunch the server) reattaches to the channel set up earlier.
+// active channel is remembered in a PER-PROJECT marker file so a fresh MCP process
+// (the host may relaunch the server) reattaches to the channel set up earlier, and
+// so a channel set up in one project never surfaces while working in another.
 type Handler struct {
-	store *coord.Store
-	dir   string
+	store      *coord.Store
+	dir        string
+	projectKey string
 
 	mu      sync.Mutex
 	rt      *coord.Runtime
 	channel string
 }
 
-// NewHandler builds a handler rooted at the given store dir.
+// NewHandler builds a handler rooted at the given store dir, scoped to the current
+// project (the git root of the working directory, else the working directory).
 func NewHandler(dir string) (*Handler, error) {
 	store, err := coord.NewStore(dir)
 	if err != nil {
 		return nil, err
 	}
-	h := &Handler{store: store, dir: dir}
-	// Reattach to a previously active channel if one was recorded.
+	h := &Handler{store: store, dir: dir, projectKey: ProjectKey()}
+	// Reattach to a previously active channel for THIS project, if one was recorded.
 	if ch := h.readActive(); ch != "" {
 		if err := h.bind(ch); err != nil {
 			// A stale/incomplete active marker is not fatal; peer_join can reset it.
@@ -59,7 +62,7 @@ func NewHandler(dir string) (*Handler, error) {
 	return h, nil
 }
 
-func (h *Handler) activePath() string { return filepath.Join(h.dir, "active") }
+func (h *Handler) activePath() string { return ActivePath(h.dir, h.projectKey) }
 
 func (h *Handler) readActive() string {
 	b, err := os.ReadFile(h.activePath())
