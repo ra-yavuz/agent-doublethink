@@ -1,2 +1,0 @@
-codium .
-cd ~

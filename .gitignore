@@ -16,3 +16,6 @@ go.work.sum
 
 # Local runtime buffer
 .agent-doublethink/
+
+# Stray shell history (never commit)
+.bash_history
