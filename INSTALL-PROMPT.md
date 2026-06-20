@@ -99,13 +99,23 @@ Ask the user (only what you do not already have):
      with the partner over a TRUSTED path (it contains the secret). The partner
      feeds it to their agent.
 
-2. **Retention time** (how long beats persist). Default is 7 days (604800 seconds),
-   which is also the public broker's maximum. If the user wants **longer than 7
-   days**, the public broker cannot do it; ask for:
-   - an **admin API key**, and
-   - the **broker endpoint URL** of their own / admin doublethink instance.
-   Pass these as `admin_key` and `server` in Step 5. If the user is fine with 7
-   days or less, omit both and use the public default.
+2. **Retention time** (how long beats persist so a partner who was offline can
+   catch up). **Always ask the user how long they want retention**, do not silently
+   assume a value.
+   - The channel is end-to-end encrypted and retained for free, with **no account
+     and no setup beyond this**: the public broker stores ciphertext it cannot read
+     and replays what a reconnecting partner missed.
+   - The free window is **anything up to 7 days** (the public maximum). Ask the user
+     for a number; convert it to seconds and pass it as `ttl_sec` in Step 5. If they
+     have no preference, use the 7-day maximum (604800). Asking for more than 7 days
+     on the public broker is silently capped to 7 days, so do not promise more.
+   - Older beats also age out of a bounded per-channel buffer, so the channel is a
+     rolling window, not an archive. The durable plan of record belongs in a
+     committed `docs/SHARED-PLAN.md` (Step 6).
+   - **Only if the user truly needs longer than 7 days**: the public broker cannot do
+     it. Ask for an **admin API key** and the **broker endpoint URL** of their own or
+     an admin doublethink instance, and pass them as `admin_key` and `server` in
+     Step 5.
 
 ## Step 5: join the channel
 
@@ -123,7 +133,7 @@ peer_join({
   "channel": "<channel-id>",
   "secret": "<shared-secret>",
   "server": "<broker-url, omit for the public default>",
-  "ttl_sec": <seconds, omit for 7 days>,
+  "ttl_sec": <the retention seconds you asked the user for; up to 604800 (7 days)>,
   "admin_key": "<only if retention > 7 days on your own/admin broker>"
 })
 ```

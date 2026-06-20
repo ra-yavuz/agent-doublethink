@@ -52,15 +52,10 @@ func Join(ctx context.Context, store *Store, server, channel, secret string, ttl
 	client.AccountID = st.AccountID
 	client.AccountKey = st.AccountKey
 
-	// A retained channel needs an account unless an admin key is carrying the
-	// request on a custom instance. Mint one if we have neither.
-	if client.AccountKey == "" && adminKey == "" {
-		if err := client.MintAccount(ctx); err != nil {
-			return nil, err
-		}
-		st.AccountID = client.AccountID
-		st.AccountKey = client.AccountKey
-	}
+	// No account is minted: the broker grants anonymous retained, end-to-end-encrypted
+	// channels up to the public 7-day maximum, which is exactly what a coordination
+	// channel needs. An account or admin key is used only if one was already stored or
+	// supplied (to lift the window beyond the public maximum on a self-hosted broker).
 
 	role, err := client.CreateOrJoin(ctx, channel, secret, ttlSec)
 	if err != nil {

@@ -64,9 +64,12 @@ func New(httpBase string) *Client {
 }
 
 // MintAccount creates a fresh broker account and stores its API key on the Client.
-// A free account is what lets a channel be retained (the broker refuses anonymous
-// retained channels as an unbounded-storage hole). The key is returned once by the
-// broker and is not recoverable, so the caller should persist it.
+// It is OPTIONAL and unused by the default coordination flow: the broker grants
+// anonymous retained channels up to its public 7-day maximum without an account. An
+// account only lifts the per-account storage quota above the anonymous per-channel
+// cap, which a coordination channel does not need. Kept for callers / self-hosters
+// who do want account-attributed channels. The key is returned once and is not
+// recoverable, so the caller should persist it.
 func (c *Client) MintAccount(ctx context.Context) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.HTTPBase+"/account", nil)
 	if err != nil {
@@ -116,12 +119,13 @@ type channelReq struct {
 //
 // secret is the shared secret S; only a verifier (K_auth) is sent to the broker,
 // never S itself. ttlSec is the requested retention window in seconds (the broker
-// caps it). A non-empty AdminKey is sent as a Bearer token so a custom/own broker
-// can grant a longer-than-public window.
+// caps it at its public maximum, currently 7 days).
+//
+// No account is required: the broker grants anonymous retained, end-to-end-encrypted
+// channels (capped at the 7-day public maximum and a per-channel ring buffer). An
+// account key or admin key is sent only when present, to lift the window beyond the
+// public maximum on an account-bearing or self-hosted broker.
 func (c *Client) CreateOrJoin(ctx context.Context, channel, secret string, ttlSec int64) (Role, error) {
-	if c.AccountKey == "" && c.AdminKey == "" {
-		return "", errors.New("no account key: call MintAccount first (retained channels require an account)")
-	}
 	regKey, err := cc.RegistrationKey(secret)
 	if err != nil {
 		return "", fmt.Errorf("deriving registration key: %w", err)
@@ -137,7 +141,9 @@ func (c *Client) CreateOrJoin(ctx context.Context, channel, secret string, ttlSe
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	// Retained channels require an account; admin key (if any) raises limits.
+	// Anonymous is allowed (capped tier). An account key, if present, attributes the
+	// channel to that account and lifts the per-channel quota; an admin key raises
+	// limits / the TTL ceiling on a self-hosted or admin broker.
 	if c.AccountKey != "" {
 		req.Header.Set("Authorization", "Bearer "+c.AccountKey)
 		req.Header.Set("X-Doublethink-Account", c.AccountID)
@@ -160,7 +166,7 @@ func (c *Client) CreateOrJoin(ctx context.Context, channel, secret string, ttlSe
 		// It already existed: the other side created it, so we are Role B.
 		return RoleB, nil
 	case http.StatusUnauthorized:
-		return "", errors.New("broker rejected the account (retained channels need a valid account key)")
+		return "", errors.New("broker rejected the credentials (the account or admin key is invalid)")
 	case http.StatusTooManyRequests:
 		return "", errors.New("broker quota reached (too many channels or requests)")
 	default:
