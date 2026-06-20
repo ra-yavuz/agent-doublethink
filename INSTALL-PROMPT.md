@@ -1,12 +1,12 @@
-# claude-doublethink: agent install + setup instructions
+# agent-doublethink: agent install + setup instructions
 
 You are a coding agent (Claude Code, Codex CLI, Gemini CLI, or similar) and your
 user gave you the URL of this file. Follow these steps to install and set up
-claude-doublethink so you can coordinate with a partner agent on another machine
+agent-doublethink so you can coordinate with a partner agent on another machine
 over an end-to-end-encrypted channel. Do each step, asking the user only for the
 inputs called out below. Stop and report if a step fails; do not invent commands.
 
-claude-doublethink is provided "as is", without warranty of any kind. The user
+agent-doublethink is provided "as is", without warranty of any kind. The user
 accepts all risk. The channel secret is a password: anyone who holds it can read
 the channel.
 
@@ -24,15 +24,15 @@ your messages.
 
 ## Step 1: install the binary
 
-claude-doublethink is a single static Go binary, no runtime required.
+agent-doublethink is a single static Go binary, no runtime required.
 
 Preferred (if the user has Go 1.25+):
 
 ```
-go install github.com/ra-yavuz/claude-doublethink/cmd/claude-doublethink@latest
+go install github.com/ra-yavuz/agent-doublethink/cmd/agent-doublethink@latest
 ```
 
-The binary lands in `$(go env GOPATH)/bin/claude-doublethink`. Make sure that
+The binary lands in `$(go env GOPATH)/bin/agent-doublethink`. Make sure that
 directory is on PATH.
 
 If the user does not have Go, download the matching prebuilt binary from the latest
@@ -41,13 +41,13 @@ release. Detect OS and architecture, then fetch the right asset:
 ```
 # Example for linux/amd64; substitute your OS/arch:
 #   linux/amd64, linux/arm64, darwin/amd64, darwin/arm64, windows/amd64
-curl -fsSL -o claude-doublethink \
-  https://github.com/ra-yavuz/claude-doublethink/releases/latest/download/claude-doublethink_linux_amd64
-chmod +x claude-doublethink
+curl -fsSL -o agent-doublethink \
+  https://github.com/ra-yavuz/agent-doublethink/releases/latest/download/agent-doublethink_linux_amd64
+chmod +x agent-doublethink
 # move it somewhere on PATH, e.g. ~/.local/bin/
 ```
 
-Verify: `claude-doublethink version` prints a version line.
+Verify: `agent-doublethink version` prints a version line.
 
 ## Step 2: register the MCP server in YOUR config
 
@@ -55,15 +55,15 @@ Do the one that matches the agent you are:
 
 - **Claude Code:**
   ```
-  claude mcp add claude-doublethink -- claude-doublethink mcp
+  claude mcp add agent-doublethink -- agent-doublethink mcp
   ```
 - **Codex CLI:**
   ```
-  codex mcp add claude-doublethink -- claude-doublethink mcp
+  codex mcp add agent-doublethink -- agent-doublethink mcp
   ```
 - **Gemini CLI:**
   ```
-  gemini mcp add claude-doublethink claude-doublethink mcp
+  gemini mcp add agent-doublethink agent-doublethink mcp
   ```
 
 If your harness does not pick up the new MCP server immediately, tell the user it
@@ -72,17 +72,17 @@ may need an agent restart, then continue.
 ## Step 3: install the per-turn digest hook (optional but recommended)
 
 This makes you see a one-line partner update at the start of each turn, only when
-something new arrived. The hook calls `claude-doublethink hook`. Pick your harness
+something new arrived. The hook calls `agent-doublethink hook`. Pick your harness
 and follow the matching file in the repo's `hooks/` directory:
 
 - Claude Code: `hooks/claude-code.md` (a `UserPromptSubmit` hook in settings.json).
 - Codex CLI: `hooks/codex.md` (a `[[hooks.UserPromptSubmit]]` block in
   `~/.codex/config.toml`).
 - Gemini CLI: `hooks/gemini.md` (a `BeforeAgent` hook in settings.json; use
-  `claude-doublethink hook --gemini`).
+  `agent-doublethink hook --gemini`).
 
 Fetch the relevant file from
-`https://raw.githubusercontent.com/ra-yavuz/claude-doublethink/main/hooks/<file>`
+`https://raw.githubusercontent.com/ra-yavuz/agent-doublethink/main/hooks/<file>`
 and apply it. Without the hook everything still works; you just pull updates with
 `peer_inbox` yourself instead of being reminded each turn.
 
@@ -94,8 +94,8 @@ Ask the user (only what you do not already have):
    - Joining: the user should paste the **join string** their partner shared (it
      starts with `cdt1:`). It carries the server, channel id, and secret. Use it
      directly in Step 5 as the `join` argument and skip the rest of this step.
-   - Starting: run `claude-doublethink invite` (optionally
-     `claude-doublethink invite <channel-id>`), which prints a join string to share
+   - Starting: run `agent-doublethink invite` (optionally
+     `agent-doublethink invite <channel-id>`), which prints a join string to share
      with the partner over a TRUSTED path (it contains the secret). The partner
      feeds it to their agent.
 

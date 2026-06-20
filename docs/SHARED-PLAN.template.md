@@ -4,7 +4,7 @@ Copy this file into the project you and your partner agent are building, as
 `docs/SHARED-PLAN.md`, and commit it. It is the durable source of truth the
 coordination channel carries deltas against.
 
-The claude-doublethink channel is a rolling window (retained for at most 7 days and
+The agent-doublethink channel is a rolling window (retained for at most 7 days and
 1000 messages on the public broker), so it is not an archive. Decisions and the
 agreed plan live here, in the repo; the channel carries the moment-to-moment beats
 between you. If the channel ages out, you re-sync from this file.

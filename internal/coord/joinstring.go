@@ -29,7 +29,7 @@ func DecodeJoinString(s string) (JoinString, error) {
 	var j JoinString
 	s = strings.TrimSpace(s)
 	if !strings.HasPrefix(s, joinPrefix) {
-		return j, fmt.Errorf("not a claude-doublethink join string (want %s prefix)", joinPrefix)
+		return j, fmt.Errorf("not a agent-doublethink join string (want %s prefix)", joinPrefix)
 	}
 	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(s, joinPrefix))
 	if err != nil {

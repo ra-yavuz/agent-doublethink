@@ -1,9 +1,9 @@
-# claude-doublethink
+# agent-doublethink
 
 Keep two coding agents on two machines working the same project in sync, over an
 end-to-end-encrypted channel the broker cannot read.
 
-`claude-doublethink` is a small, agent-agnostic MCP server. Point your agent
+`agent-doublethink` is a small, agent-agnostic MCP server. Point your agent
 (Claude Code, Codex CLI, or Gemini CLI) at it, and a partner agent on another
 machine at the same channel, and the two can exchange plans, decisions, blockers,
 and divergence flags as they work. Traffic is end-to-end encrypted using
@@ -61,7 +61,7 @@ Give your agent (Claude Code, Codex, or Gemini) the raw URL of the install promp
 and ask it to set everything up:
 
 ```
-https://raw.githubusercontent.com/ra-yavuz/claude-doublethink/main/INSTALL-PROMPT.md
+https://raw.githubusercontent.com/ra-yavuz/agent-doublethink/main/INSTALL-PROMPT.md
 ```
 
 The agent will download the right binary for your platform, register the MCP server
@@ -75,20 +75,20 @@ broker URL (your own doublethink instance).
 Build or install the binary (a single static binary, no runtime needed):
 
 ```
-go install github.com/ra-yavuz/claude-doublethink/cmd/claude-doublethink@latest
+go install github.com/ra-yavuz/agent-doublethink/cmd/agent-doublethink@latest
 ```
 
 Register the MCP server with your agent:
 
 ```
 # Claude Code
-claude mcp add claude-doublethink -- claude-doublethink mcp
+claude mcp add agent-doublethink -- agent-doublethink mcp
 
 # Codex CLI
-codex mcp add claude-doublethink -- claude-doublethink mcp
+codex mcp add agent-doublethink -- agent-doublethink mcp
 
 # Gemini CLI
-gemini mcp add claude-doublethink claude-doublethink mcp
+gemini mcp add agent-doublethink agent-doublethink mcp
 ```
 
 Add the per-turn digest hook for your agent (see [`hooks/`](hooks/) for the exact
@@ -98,7 +98,7 @@ snippet: [`hooks/claude-code.md`](hooks/claude-code.md),
 Generate a channel and a join string to share with your partner:
 
 ```
-claude-doublethink invite my-project-coord
+agent-doublethink invite my-project-coord
 ```
 
 Both agents then call `peer_join` with that join string (or the same channel and
@@ -128,7 +128,7 @@ secret). Role A/B is discovered automatically.
 
 ## Disclaimer / no warranty
 
-`claude-doublethink` is provided **as is, without warranty of any kind**, express
+`agent-doublethink` is provided **as is, without warranty of any kind**, express
 or implied, including but not limited to merchantability, fitness for a particular
 purpose, and noninfringement. By installing or running it you accept that **you
 alone are responsible** for how you deploy and use it, for the data that flows
@@ -146,4 +146,4 @@ notice. Do not depend on it; self-host doublethink if you need guarantees.
 
 Open source software by [Ramazan Yavuz](https://ramazan-yavuz.tr), MIT licensed.
 Built on [doublethink](https://github.com/ra-yavuz/doublethink). Source on
-[GitHub](https://github.com/ra-yavuz/claude-doublethink).
+[GitHub](https://github.com/ra-yavuz/agent-doublethink).

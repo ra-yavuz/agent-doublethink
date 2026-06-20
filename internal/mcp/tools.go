@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"github.com/ra-yavuz/claude-doublethink/internal/coord"
+	"github.com/ra-yavuz/agent-doublethink/internal/coord"
 )
 
 // toolDef is one entry in tools/list.

@@ -1,4 +1,4 @@
-// Command claude-doublethink is an agent-agnostic MCP server (and a few helper
+// Command agent-doublethink is an agent-agnostic MCP server (and a few helper
 // subcommands) that lets two coding agents on different machines coordinate over an
 // end-to-end-encrypted doublethink channel.
 //
@@ -16,9 +16,9 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/ra-yavuz/claude-doublethink/internal/app"
-	"github.com/ra-yavuz/claude-doublethink/internal/coord"
-	"github.com/ra-yavuz/claude-doublethink/internal/mcp"
+	"github.com/ra-yavuz/agent-doublethink/internal/app"
+	"github.com/ra-yavuz/agent-doublethink/internal/coord"
+	"github.com/ra-yavuz/agent-doublethink/internal/mcp"
 	cc "github.com/ra-yavuz/doublethink/pkg/clientcrypto"
 )
 
@@ -50,7 +50,7 @@ func main() {
 	case "join":
 		err = runJoin(args)
 	case "version", "--version", "-v":
-		fmt.Println("claude-doublethink " + version)
+		fmt.Println("agent-doublethink " + version)
 	case "help", "--help", "-h":
 		usage(os.Stdout)
 	default:
@@ -65,14 +65,14 @@ func main() {
 }
 
 func usage(w *os.File) {
-	fmt.Fprintf(w, `claude-doublethink %s - coordinate two coding agents over an E2E doublethink channel.
+	fmt.Fprintf(w, `agent-doublethink %s - coordinate two coding agents over an E2E doublethink channel.
 
 Usage:
-  claude-doublethink mcp                Run the MCP server over stdio (point your agent's MCP config here).
-  claude-doublethink invite [channel]   Generate a fresh channel id + secret and print a join string to share.
-  claude-doublethink join <join-string> Join (or create) a channel from a join string, for scripting/testing.
-  claude-doublethink hook               Emit the one-line partner digest for a per-turn hook (silent when nothing is new).
-  claude-doublethink version            Print the version.
+  agent-doublethink mcp                Run the MCP server over stdio (point your agent's MCP config here).
+  agent-doublethink invite [channel]   Generate a fresh channel id + secret and print a join string to share.
+  agent-doublethink join <join-string> Join (or create) a channel from a join string, for scripting/testing.
+  agent-doublethink hook               Emit the one-line partner digest for a per-turn hook (silent when nothing is new).
+  agent-doublethink version            Print the version.
 
 Channels are end-to-end encrypted; the broker only ever sees ciphertext. Role A/B
 is discovered automatically (creator = A, joiner = B). Default broker:
@@ -140,7 +140,7 @@ Both agents call peer_join with channel=%q and the same secret. Role A/B is auto
 // agents normally call the peer_join MCP tool).
 func runJoin(args []string) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: claude-doublethink join <join-string> [--admin-key KEY] [--ttl-sec N]")
+		return fmt.Errorf("usage: agent-doublethink join <join-string> [--admin-key KEY] [--ttl-sec N]")
 	}
 	j, err := coord.DecodeJoinString(args[0])
 	if err != nil {

@@ -10,9 +10,9 @@ go.work
 go.work.sum
 
 # Local build artifacts
-/claude-doublethink
+/agent-doublethink
 /dist/
 *.exe
 
 # Local runtime buffer
-.claude-doublethink/
+.agent-doublethink/

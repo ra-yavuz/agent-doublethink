@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/ra-yavuz/claude-doublethink/internal/dtclient"
+	"github.com/ra-yavuz/agent-doublethink/internal/dtclient"
 	cc "github.com/ra-yavuz/doublethink/pkg/clientcrypto"
 )
 

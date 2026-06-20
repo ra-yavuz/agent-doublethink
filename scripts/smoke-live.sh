@@ -14,7 +14,7 @@ B_DIR="$(mktemp -d)"
 trap 'rm -rf "$A_DIR" "$B_DIR" "$BIN"' EXIT
 
 echo "== build =="
-go build -o "$BIN" ./cmd/claude-doublethink
+go build -o "$BIN" ./cmd/agent-doublethink
 
 echo "== invite =="
 CH="smoke-$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')"

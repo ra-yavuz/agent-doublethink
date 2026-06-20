@@ -12,11 +12,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ra-yavuz/claude-doublethink/internal/coord"
-	"github.com/ra-yavuz/claude-doublethink/internal/mcp"
+	"github.com/ra-yavuz/agent-doublethink/internal/coord"
+	"github.com/ra-yavuz/agent-doublethink/internal/mcp"
 )
 
-// DefaultStoreDir returns the per-user state directory (~/.claude-doublethink),
+// DefaultStoreDir returns the per-user state directory (~/.agent-doublethink),
 // honoring CLAUDE_DOUBLETHINK_DIR for tests and custom setups.
 func DefaultStoreDir() string {
 	if d := os.Getenv("CLAUDE_DOUBLETHINK_DIR"); d != "" {
@@ -24,9 +24,9 @@ func DefaultStoreDir() string {
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ".claude-doublethink"
+		return ".agent-doublethink"
 	}
-	return filepath.Join(home, ".claude-doublethink")
+	return filepath.Join(home, ".agent-doublethink")
 }
 
 // Handler implements mcp.Handler against a coord runtime. It lazily binds to the

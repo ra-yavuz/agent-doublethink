@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ra-yavuz/claude-doublethink/internal/dtclient"
+	"github.com/ra-yavuz/agent-doublethink/internal/dtclient"
 )
 
 // nowFn is the clock, overridable in tests.

@@ -1,6 +1,6 @@
 name: ci
 
-# CI for claude-doublethink (a Go module; ships as a single static binary).
+# CI for agent-doublethink (a Go module; ships as a single static binary).
 #
 #   test     go vet + go test on push/PR/tags
 #   release  tag-only: cross-compile static binaries and publish a GitHub Release
@@ -49,20 +49,20 @@ jobs:
             os="${target%/*}"; arch="${target#*/}"
             ext=""; [ "$os" = "windows" ] && ext=".exe"
             # Versionless asset names so the stable
-            # releases/latest/download/claude-doublethink_<os>_<arch> URL always
+            # releases/latest/download/agent-doublethink_<os>_<arch> URL always
             # resolves regardless of the tag (the version is stamped into the
             # binary via -X main.version, not the filename).
-            out="dist/claude-doublethink_${os}_${arch}${ext}"
+            out="dist/agent-doublethink_${os}_${arch}${ext}"
             echo "building $out"
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" \
               go build -trimpath -ldflags="-s -X main.version=${VERSION}" \
-              -o "$out" ./cmd/claude-doublethink
+              -o "$out" ./cmd/agent-doublethink
           done
-          ( cd dist && sha256sum claude-doublethink_* > SHA256SUMS )
+          ( cd dist && sha256sum agent-doublethink_* > SHA256SUMS )
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/claude-doublethink_*
+            dist/agent-doublethink_*
             dist/SHA256SUMS
           generate_release_notes: true

@@ -1,4 +1,4 @@
-# Dev container for claude-doublethink. Toolchain lives here, never on the host.
+# Dev container for agent-doublethink. Toolchain lives here, never on the host.
 # Go 1.25 matches the go.mod floor (doublethink's x/crypto v0.53+ requires go >= 1.25).
 FROM golang:1.25-bookworm
 

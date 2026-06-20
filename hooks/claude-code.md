@@ -16,7 +16,7 @@ Add this to your Claude Code settings (`~/.claude/settings.json`, or the project
         "hooks": [
           {
             "type": "command",
-            "command": "claude-doublethink hook"
+            "command": "agent-doublethink hook"
           }
         ]
       }
@@ -25,7 +25,7 @@ Add this to your Claude Code settings (`~/.claude/settings.json`, or the project
 }
 ```
 
-`claude-doublethink hook` reads the active channel's folded digest and prints one
+`agent-doublethink hook` reads the active channel's folded digest and prints one
 line like:
 
 ```

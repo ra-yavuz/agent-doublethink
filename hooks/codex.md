@@ -12,13 +12,13 @@ Add this to your Codex config (`~/.codex/config.toml`):
 
 [[hooks.UserPromptSubmit.hooks]]
 type = "command"
-command = "claude-doublethink hook"
+command = "agent-doublethink hook"
 timeout = 10
 ```
 
 Notes:
 - `UserPromptSubmit` does not use a matcher, so the first table is empty.
-- `claude-doublethink hook` prints one digest line when something is new and exits
+- `agent-doublethink hook` prints one digest line when something is new and exits
   0 with no output otherwise, so it never blocks your prompt and never clutters
   context.
 - Codex requires hooks to be trusted; the first run prompts you to trust the hook

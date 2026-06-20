@@ -35,7 +35,7 @@ type Handler interface {
 }
 
 // JoinArgs are the inputs to peer_join. Either supply Join (a copy-paste join
-// string from peer_invite / `claude-doublethink invite`, which carries
+// string from peer_invite / `agent-doublethink invite`, which carries
 // server+channel+secret) OR Channel+Secret explicitly. Join takes precedence.
 type JoinArgs struct {
 	Join     string `json:"join"`
@@ -152,7 +152,7 @@ func (s *Server) onInitialize() any {
 			"tools": map[string]any{},
 		},
 		"serverInfo": map[string]any{
-			"name":    "claude-doublethink",
+			"name":    "agent-doublethink",
 			"version": Version,
 		},
 		"instructions": serverInstructions,

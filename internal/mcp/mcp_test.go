@@ -55,7 +55,7 @@ func TestInitialize(t *testing.T) {
 		t.Fatalf("protocolVersion = %v", res["protocolVersion"])
 	}
 	si := res["serverInfo"].(map[string]any)
-	if si["name"] != "claude-doublethink" {
+	if si["name"] != "agent-doublethink" {
 		t.Fatalf("serverInfo.name = %v", si["name"])
 	}
 }

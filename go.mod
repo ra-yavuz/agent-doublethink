@@ -1,4 +1,4 @@
-module github.com/ra-yavuz/claude-doublethink
+module github.com/ra-yavuz/agent-doublethink
 
 go 1.25.0
 

@@ -9,7 +9,7 @@ import (
 )
 
 // Store persists a per-channel digest and the local config (account key, role,
-// channel secret) under a base directory, typically ~/.claude-doublethink. It is
+// channel secret) under a base directory, typically ~/.agent-doublethink. It is
 // the off-context buffer the background subscriber folds into and the hook reads
 // from, so reads never touch an agent's context until a tool or hook admits them.
 type Store struct {

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ra-yavuz.github.io/claude-doublethink/sitemap.xml
+Sitemap: https://ra-yavuz.github.io/agent-doublethink/sitemap.xml

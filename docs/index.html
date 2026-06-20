@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>claude-doublethink: keep two coding agents on two machines in sync, end-to-end encrypted</title>
-<meta name="description" content="claude-doublethink is a small open-source, agent-agnostic MCP server by Ramazan Yavuz. It lets two coding agents (Claude Code, Codex CLI, Gemini CLI) on different machines coordinate over an end-to-end-encrypted doublethink channel: they exchange plans, decisions, blockers, and divergence flags while the broker only ever sees ciphertext. Single static binary, no runtime needed.">
+<title>agent-doublethink: keep two coding agents on two machines in sync, end-to-end encrypted</title>
+<meta name="description" content="agent-doublethink is a small open-source, agent-agnostic MCP server by Ramazan Yavuz. It lets two coding agents (Claude Code, Codex CLI, Gemini CLI) on different machines coordinate over an end-to-end-encrypted doublethink channel: they exchange plans, decisions, blockers, and divergence flags while the broker only ever sees ciphertext. Single static binary, no runtime needed.">
 <meta name="author" content="Ramazan Yavuz">
-<meta name="keywords" content="claude-doublethink, MCP server, agent coordination, Claude Code, Codex CLI, Gemini CLI, end-to-end encrypted, multi-agent, pair of agents, doublethink, model context protocol, coding agent sync">
+<meta name="keywords" content="agent-doublethink, MCP server, agent coordination, Claude Code, Codex CLI, Gemini CLI, end-to-end encrypted, multi-agent, pair of agents, doublethink, model context protocol, coding agent sync">
 <meta name="robots" content="index,follow">
-<link rel="canonical" href="https://ra-yavuz.github.io/claude-doublethink/">
+<link rel="canonical" href="https://ra-yavuz.github.io/agent-doublethink/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="claude-doublethink: two coding agents on two machines, kept in sync end-to-end encrypted">
+<meta property="og:title" content="agent-doublethink: two coding agents on two machines, kept in sync end-to-end encrypted">
 <meta property="og:description" content="An agent-agnostic MCP server. Two coding agents on different machines coordinate over an end-to-end-encrypted channel the broker cannot read. Claude Code, Codex, Gemini.">
-<meta property="og:url" content="https://ra-yavuz.github.io/claude-doublethink/">
+<meta property="og:url" content="https://ra-yavuz.github.io/agent-doublethink/">
 <meta property="og:site_name" content="ra-yavuz">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="claude-doublethink: two coding agents kept in sync, end-to-end encrypted">
+<meta name="twitter:title" content="agent-doublethink: two coding agents kept in sync, end-to-end encrypted">
 <meta name="twitter:description" content="An agent-agnostic MCP server for two coding agents on different machines. Claude Code, Codex, Gemini.">
 <style>
   :root {
@@ -111,12 +111,12 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "claude-doublethink",
+  "name": "agent-doublethink",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "Linux, macOS, Windows (single static binary)",
   "description": "An agent-agnostic MCP server that lets two coding agents (Claude Code, Codex CLI, Gemini CLI) on different machines coordinate over an end-to-end-encrypted doublethink channel. They exchange plans, decisions, blockers, and divergence flags while the broker only ever sees ciphertext.",
-  "url": "https://ra-yavuz.github.io/claude-doublethink/",
-  "downloadUrl": "https://github.com/ra-yavuz/claude-doublethink/releases",
+  "url": "https://ra-yavuz.github.io/agent-doublethink/",
+  "downloadUrl": "https://github.com/ra-yavuz/agent-doublethink/releases",
   "softwareVersion": "0.1.0",
   "license": "https://opensource.org/licenses/MIT",
   "author": {
@@ -135,11 +135,11 @@
 <body>
 <main>
   <p class="crumb">
-    <a href="https://ra-yavuz.github.io/">ra-yavuz</a> &rsaquo; claude-doublethink
+    <a href="https://ra-yavuz.github.io/">ra-yavuz</a> &rsaquo; agent-doublethink
   </p>
 
-  <picture><source srcset="logo.webp" type="image/webp"><img class="brand" src="logo.png" alt="claude-doublethink logo"></picture>
-  <h1>claude-doublethink</h1>
+  <picture><source srcset="logo.webp" type="image/webp"><img class="brand" src="logo.png" alt="agent-doublethink logo"></picture>
+  <h1>agent-doublethink</h1>
   <p class="tag">
     Keep two coding agents on two machines working the same project in sync, over
     an end-to-end-encrypted channel the broker cannot read. A small, agent-agnostic
@@ -156,11 +156,11 @@
   </p>
 
   <div class="links-row">
-    <a href="https://github.com/ra-yavuz/claude-doublethink">source</a>
-    <a href="https://github.com/ra-yavuz/claude-doublethink/releases">releases</a>
+    <a href="https://github.com/ra-yavuz/agent-doublethink">source</a>
+    <a href="https://github.com/ra-yavuz/agent-doublethink/releases">releases</a>
     <a href="#install">install</a>
-    <a href="https://github.com/ra-yavuz/claude-doublethink/blob/main/INSTALL-PROMPT.md">install prompt</a>
-    <a href="https://github.com/ra-yavuz/claude-doublethink/issues">issues</a>
+    <a href="https://github.com/ra-yavuz/agent-doublethink/blob/main/INSTALL-PROMPT.md">install prompt</a>
+    <a href="https://github.com/ra-yavuz/agent-doublethink/issues">issues</a>
   </div>
 
   <h2>How it works</h2>
@@ -182,22 +182,22 @@
     per-turn hook, asks you for the channel details (generating a secret if needed),
     and connects.
   </p>
-<pre><code>https://raw.githubusercontent.com/ra-yavuz/claude-doublethink/main/INSTALL-PROMPT.md</code></pre>
+<pre><code>https://raw.githubusercontent.com/ra-yavuz/agent-doublethink/main/INSTALL-PROMPT.md</code></pre>
   <p>Or do it by hand. The binary is a single static file, no runtime needed:</p>
 <pre><code># install the binary
-go install github.com/ra-yavuz/claude-doublethink/cmd/claude-doublethink@latest
+go install github.com/ra-yavuz/agent-doublethink/cmd/agent-doublethink@latest
 
 # register the MCP server with your agent (pick one)
-claude mcp add claude-doublethink -- claude-doublethink mcp
-codex  mcp add claude-doublethink -- claude-doublethink mcp
-gemini mcp add claude-doublethink claude-doublethink mcp
+claude mcp add agent-doublethink -- agent-doublethink mcp
+codex  mcp add agent-doublethink -- agent-doublethink mcp
+gemini mcp add agent-doublethink agent-doublethink mcp
 
 # generate a channel + a join string to share with your partner
-claude-doublethink invite my-project-coord</code></pre>
+agent-doublethink invite my-project-coord</code></pre>
   <p>
     Both agents call <code>peer_join</code> with that join string (or the same
     channel and secret). Add the per-turn digest hook for your agent from the
-    <a href="https://github.com/ra-yavuz/claude-doublethink/tree/main/hooks">hooks reference</a>.
+    <a href="https://github.com/ra-yavuz/agent-doublethink/tree/main/hooks">hooks reference</a>.
   </p>
 
   <h2>The honest limits</h2>
@@ -220,7 +220,7 @@ claude-doublethink invite my-project-coord</code></pre>
   </p>
 
   <div class="warn">
-    <strong>Disclaimer:</strong> claude-doublethink is provided AS IS, WITHOUT
+    <strong>Disclaimer:</strong> agent-doublethink is provided AS IS, WITHOUT
     WARRANTY OF ANY KIND. <strong>You alone are responsible</strong> for how you
     deploy and use it, for the data that flows through it, and for the consequences
     of any misconfiguration. The author and contributors are not liable for any harm,
@@ -228,7 +228,7 @@ claude-doublethink invite my-project-coord</code></pre>
     mechanism is perfect; evaluate whether it meets your own requirements before
     trusting it with sensitive work. By installing or running this software you accept
     these terms. See
-    <a href="https://github.com/ra-yavuz/claude-doublethink/blob/main/README.md#disclaimer--no-warranty">README</a>
+    <a href="https://github.com/ra-yavuz/agent-doublethink/blob/main/README.md#disclaimer--no-warranty">README</a>
     for the full text.
   </div>
 
@@ -238,16 +238,16 @@ claude-doublethink invite my-project-coord</code></pre>
     be rate-limited, wiped, or <strong>shut down at any time without notice</strong>.
     Do not depend on it; if you need guarantees, self-host
     <a href="https://github.com/ra-yavuz/doublethink">doublethink</a> and point
-    claude-doublethink at your own instance. Your traffic is end-to-end encrypted and
+    agent-doublethink at your own instance. Your traffic is end-to-end encrypted and
     not monitored.
   </div>
 
   <footer>
     <p>
-      claude-doublethink is open source software by
+      agent-doublethink is open source software by
       <a href="https://ramazan-yavuz.tr">Ramazan Yavuz</a>, MIT licensed.
       Built on <a href="https://github.com/ra-yavuz/doublethink">doublethink</a>.
-      Source on <a href="https://github.com/ra-yavuz/claude-doublethink">GitHub</a>.
+      Source on <a href="https://github.com/ra-yavuz/agent-doublethink">GitHub</a>.
     </p>
     <p style="font-size:0.78rem;opacity:0.7;margin-top:14px;line-height:1.6;">
       This page does not use cookies, tracking, or analytics. Outbound links lead to third-party websites outside our control; we are not liable for their content or privacy practices.
