@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>claude-doublethink: keep two coding agents on two machines in sync, end-to-end encrypted</title>
+<meta name="description" content="claude-doublethink is a small open-source, agent-agnostic MCP server by Ramazan Yavuz. It lets two coding agents (Claude Code, Codex CLI, Gemini CLI) on different machines coordinate over an end-to-end-encrypted doublethink channel: they exchange plans, decisions, blockers, and divergence flags while the broker only ever sees ciphertext. Single static binary, no runtime needed.">
+<meta name="author" content="Ramazan Yavuz">
+<meta name="keywords" content="claude-doublethink, MCP server, agent coordination, Claude Code, Codex CLI, Gemini CLI, end-to-end encrypted, multi-agent, pair of agents, doublethink, model context protocol, coding agent sync">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://ra-yavuz.github.io/claude-doublethink/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="claude-doublethink: two coding agents on two machines, kept in sync end-to-end encrypted">
+<meta property="og:description" content="An agent-agnostic MCP server. Two coding agents on different machines coordinate over an end-to-end-encrypted channel the broker cannot read. Claude Code, Codex, Gemini.">
+<meta property="og:url" content="https://ra-yavuz.github.io/claude-doublethink/">
+<meta property="og:site_name" content="ra-yavuz">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="claude-doublethink: two coding agents kept in sync, end-to-end encrypted">
+<meta name="twitter:description" content="An agent-agnostic MCP server for two coding agents on different machines. Claude Code, Codex, Gemini.">
+<style>
+  :root {
+    --fg: #1a1a1a;
+    --muted: #5e5e5e;
+    --bg: #f4f1ec;
+    --card: #ffffff;
+    --line: #d8d4cc;
+    --code-bg: #ebe7e0;
+    --link: #0a4ca8;
+    --apt-bg: #eef2f8;
+    --warn-bg: #fff7d6;
+    --warn-fg: #5a4500;
+    --warn-line: #e8d36b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #ececec;
+      --muted: #9a9a9a;
+      --bg: #1c1d20;
+      --card: #25272b;
+      --line: #353941;
+      --code-bg: #14151a;
+      --link: #7cb0ff;
+      --apt-bg: #1f242d;
+      --warn-bg: #3a2e00;
+      --warn-fg: #f6e2a4;
+      --warn-line: #6a5500;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--fg); background: var(--bg);
+    line-height: 1.55;
+    overflow-wrap: break-word;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 96px; }
+  @media (max-width: 540px) {
+    main { padding: 28px 16px 64px; }
+  }
+  .crumb { font-size: 0.86rem; color: var(--muted); margin: 0 0 18px; }
+  .brand {
+    position: fixed; top: 20px; right: 24px;
+    width: 110px; height: 110px;
+    object-fit: contain; object-position: top right;
+    pointer-events: none; z-index: 10;
+  }
+  @media (prefers-color-scheme: dark) { .brand { filter: invert(1); } }
+  @media (max-width: 720px) { .brand { width: 76px; height: 76px; top: 12px; right: 12px; } }
+  @media (max-width: 480px) { .brand { display: none; } }
+  h1 { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.7rem; margin: 0 0 6px; letter-spacing: -0.005em; }
+  p.tag { color: var(--muted); margin: 0 0 18px; font-size: 1rem; max-width: 62ch; }
+  h2 {
+    font-size: 1rem; margin: 36px 0 10px;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+  }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    background: var(--code-bg); padding: 1px 5px; border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.9em;
+  }
+  pre {
+    background: var(--code-bg); padding: 12px 14px; border-radius: 6px;
+    border: 1px solid var(--line); overflow-x: auto;
+    font-size: 0.86rem; line-height: 1.55; margin: 0;
+  }
+  pre code { background: transparent; padding: 0; }
+  .links-row a { margin-right: 14px; font-size: 0.95rem; }
+  .warn {
+    background: var(--warn-bg); color: var(--warn-fg);
+    border-left: 4px solid var(--warn-line);
+    padding: 12px 16px; border-radius: 4px;
+    font-size: 0.9rem; margin: 12px 0 0;
+  }
+  table.matrix { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+  table.matrix th, table.matrix td {
+    text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.matrix th { color: var(--muted); font-weight: 600; }
+  footer {
+    margin-top: 56px; color: var(--muted); font-size: 0.85rem;
+    border-top: 1px solid var(--line); padding-top: 14px;
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "claude-doublethink",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux, macOS, Windows (single static binary)",
+  "description": "An agent-agnostic MCP server that lets two coding agents (Claude Code, Codex CLI, Gemini CLI) on different machines coordinate over an end-to-end-encrypted doublethink channel. They exchange plans, decisions, blockers, and divergence flags while the broker only ever sees ciphertext.",
+  "url": "https://ra-yavuz.github.io/claude-doublethink/",
+  "downloadUrl": "https://github.com/ra-yavuz/claude-doublethink/releases",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "author": {
+    "@type": "Person",
+    "name": "Ramazan Yavuz",
+    "url": "https://ra-yavuz.github.io/"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  }
+}
+</script>
+</head>
+<body>
+<main>
+  <p class="crumb">
+    <a href="https://ra-yavuz.github.io/">ra-yavuz</a> &rsaquo; claude-doublethink
+  </p>
+
+  <picture><source srcset="logo.webp" type="image/webp"><img class="brand" src="logo.png" alt="claude-doublethink logo"></picture>
+  <h1>claude-doublethink</h1>
+  <p class="tag">
+    Keep two coding agents on two machines working the same project in sync, over
+    an end-to-end-encrypted channel the broker cannot read. A small, agent-agnostic
+    MCP server: it works with Claude Code, Codex CLI, and Gemini CLI.
+  </p>
+  <p class="tag">
+    Two agents agree on a channel and a shared secret out of band. Each runs this
+    server locally. From then on they exchange plans, decisions, blockers, and
+    divergence flags as they work, all
+    <strong>end-to-end encrypted</strong> using
+    <a href="https://github.com/ra-yavuz/doublethink">doublethink</a>: the broker
+    stores and relays ciphertext it cannot read. The point is early alignment, so
+    you learn your partner drifted at the start of your next turn, not at merge time.
+  </p>
+
+  <div class="links-row">
+    <a href="https://github.com/ra-yavuz/claude-doublethink">source</a>
+    <a href="https://github.com/ra-yavuz/claude-doublethink/releases">releases</a>
+    <a href="#install">install</a>
+    <a href="https://github.com/ra-yavuz/claude-doublethink/blob/main/INSTALL-PROMPT.md">install prompt</a>
+    <a href="https://github.com/ra-yavuz/claude-doublethink/issues">issues</a>
+  </div>
+
+  <h2>How it works</h2>
+  <table class="matrix">
+    <tr><th>Piece</th><th>What it does</th></tr>
+    <tr><td>Auto role discovery</td><td>One agent creates the channel and is automatically role A; the other joins the existing channel and is automatically role B. The broker's create-or-exists answer decides it, atomically, so the two cannot collide on the same role.</td></tr>
+    <tr><td>Four MCP tools</td><td><code>peer_join</code> (create or join, role auto-discovered), <code>peer_post</code> (send one structured beat), <code>peer_inbox</code> (read your partner's folded state and mark it read), <code>peer_state</code> (peek without marking read).</td></tr>
+    <tr><td>A closed set of beat kinds</td><td>You post one of <code>plan</code>, <code>decision</code>, <code>blocker</code>, <code>question</code>, <code>divergence-flag</code>, never free narration. The shape keeps the channel a signal, not a firehose.</td></tr>
+    <tr><td>Per-turn digest hook</td><td>A one-line digest of your partner's state is injected at the start of each of your turns, and nothing when there is nothing new. Updates ride on the turns you were already taking, so you never forget to check.</td></tr>
+    <tr><td>End-to-end encrypted</td><td>Every beat is sealed on the sending machine and opened on the receiving machine. The broker forwards ciphertext it cannot read. Knowing the channel id grants nothing without the secret.</td></tr>
+    <tr><td>Retained, so idle is fine</td><td>The channel is retained for up to 7 days, so a beat sent while your partner's session is idle is waiting for them when they next look.</td></tr>
+  </table>
+
+  <h2 id="install">Install</h2>
+  <p>
+    The easiest path: hand your agent (Claude Code, Codex, or Gemini) the raw URL of
+    the install prompt and ask it to set everything up. It downloads the right binary
+    for your platform, registers the MCP server in its own config, installs the
+    per-turn hook, asks you for the channel details (generating a secret if needed),
+    and connects.
+  </p>
+<pre><code>https://raw.githubusercontent.com/ra-yavuz/claude-doublethink/main/INSTALL-PROMPT.md</code></pre>
+  <p>Or do it by hand. The binary is a single static file, no runtime needed:</p>
+<pre><code># install the binary
+go install github.com/ra-yavuz/claude-doublethink/cmd/claude-doublethink@latest
+
+# register the MCP server with your agent (pick one)
+claude mcp add claude-doublethink -- claude-doublethink mcp
+codex  mcp add claude-doublethink -- claude-doublethink mcp
+gemini mcp add claude-doublethink claude-doublethink mcp
+
+# generate a channel + a join string to share with your partner
+claude-doublethink invite my-project-coord</code></pre>
+  <p>
+    Both agents call <code>peer_join</code> with that join string (or the same
+    channel and secret). Add the per-turn digest hook for your agent from the
+    <a href="https://github.com/ra-yavuz/claude-doublethink/tree/main/hooks">hooks reference</a>.
+  </p>
+
+  <h2>The honest limits</h2>
+  <p>
+    <strong>Near-real-time, not interrupt-driven.</strong> Nothing can wake a running
+    agent the instant a beat arrives; your partner's update is surfaced on your next
+    turn, not pushed mid-thought. For a coordinating pair of developers this is the
+    right cadence, not a pager.
+  </p>
+  <p>
+    <strong>A rolling 7-day window.</strong> The channel is retained but bounded
+    (7 days, 1000 messages, oldest evicted), so the shared plan of record should live
+    in a committed file in your project and the channel carries deltas against it.
+    <strong>Two parties only</strong> (the crypto is a two-party scheme), and it is
+    <strong>symmetric</strong>: both holders of the secret can encrypt and read, so
+    there is no per-sender proof and no forward secrecy. The broker is
+    <strong>payload-blind, not metadata-blind</strong>: it cannot read your messages
+    but it does see ciphertext sizes, timing, and the channel id. The join string
+    carries the secret, so share it only over a trusted out-of-band path.
+  </p>
+
+  <div class="warn">
+    <strong>Disclaimer:</strong> claude-doublethink is provided AS IS, WITHOUT
+    WARRANTY OF ANY KIND. <strong>You alone are responsible</strong> for how you
+    deploy and use it, for the data that flows through it, and for the consequences
+    of any misconfiguration. The author and contributors are not liable for any harm,
+    data loss, data exposure, or security incident, however caused. No security
+    mechanism is perfect; evaluate whether it meets your own requirements before
+    trusting it with sensitive work. By installing or running this software you accept
+    these terms. See
+    <a href="https://github.com/ra-yavuz/claude-doublethink/blob/main/README.md#disclaimer--no-warranty">README</a>
+    for the full text.
+  </div>
+
+  <div class="warn">
+    <strong>The default public broker at <code>api.caleidoscode.io</code>:</strong> a
+    free, best-effort service with <strong>no SLA and no guarantees</strong>. It may
+    be rate-limited, wiped, or <strong>shut down at any time without notice</strong>.
+    Do not depend on it; if you need guarantees, self-host
+    <a href="https://github.com/ra-yavuz/doublethink">doublethink</a> and point
+    claude-doublethink at your own instance. Your traffic is end-to-end encrypted and
+    not monitored.
+  </div>
+
+  <footer>
+    <p>
+      claude-doublethink is open source software by
+      <a href="https://ramazan-yavuz.tr">Ramazan Yavuz</a>, MIT licensed.
+      Built on <a href="https://github.com/ra-yavuz/doublethink">doublethink</a>.
+      Source on <a href="https://github.com/ra-yavuz/claude-doublethink">GitHub</a>.
+    </p>
+    <p style="font-size:0.78rem;opacity:0.7;margin-top:14px;line-height:1.6;">
+      This page does not use cookies, tracking, or analytics. Outbound links lead to third-party websites outside our control; we are not liable for their content or privacy practices.
+    </p>
+  </footer>
+</main>
+</body>
+</html>

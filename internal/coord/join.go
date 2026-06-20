@@ -1,0 +1,90 @@
+package coord
+
+import (
+	"context"
+	"errors"
+
+	"github.com/ra-yavuz/claude-doublethink/internal/dtclient"
+	cc "github.com/ra-yavuz/doublethink/pkg/clientcrypto"
+)
+
+// DefaultServer is the public doublethink broker the tool targets when the user
+// does not bring their own instance.
+const DefaultServer = "https://api.caleidoscode.io"
+
+// JoinResult reports what the join flow did.
+type JoinResult struct {
+	Channel string
+	Role    string // "a" (created) or "b" (joined)
+	Created bool   // true if THIS client created the channel
+	Server  string
+	TTLSec  int64
+}
+
+// Join is the full create-or-join flow with auto role discovery:
+//
+//  1. Ensure an account key exists (mint one if the state has none and no admin
+//     key is supplied), because retained channels require an account.
+//  2. POST /channel: 200 -> we created it -> Role A; 409 -> it existed -> Role B.
+//  3. Persist server/channel/secret/role/account into the store.
+//
+// ttlSec is the requested retention window. If it exceeds the broker's public
+// ceiling the broker caps it, unless adminKey is set (own/admin instance), which is
+// sent as a Bearer token to authorize a longer window. server may be "" to use the
+// public default.
+func Join(ctx context.Context, store *Store, server, channel, secret string, ttlSec int64, adminKey string) (*JoinResult, error) {
+	if channel == "" || secret == "" {
+		return nil, errors.New("channel and secret are required")
+	}
+	if server == "" {
+		server = DefaultServer
+	}
+
+	st, err := store.Load(channel)
+	if err != nil {
+		return nil, err
+	}
+	st.Server = server
+	st.Secret = secret
+
+	client := dtclient.New(server)
+	client.AdminKey = adminKey
+	client.AccountID = st.AccountID
+	client.AccountKey = st.AccountKey
+
+	// A retained channel needs an account unless an admin key is carrying the
+	// request on a custom instance. Mint one if we have neither.
+	if client.AccountKey == "" && adminKey == "" {
+		if err := client.MintAccount(ctx); err != nil {
+			return nil, err
+		}
+		st.AccountID = client.AccountID
+		st.AccountKey = client.AccountKey
+	}
+
+	role, err := client.CreateOrJoin(ctx, channel, secret, ttlSec)
+	if err != nil {
+		return nil, err
+	}
+	st.Role = string(role)
+	if err := store.Save(st); err != nil {
+		return nil, err
+	}
+
+	return &JoinResult{
+		Channel: channel,
+		Role:    string(role),
+		Created: role == cc.RoleA,
+		Server:  server,
+		TTLSec:  ttlSec,
+	}, nil
+}
+
+// SessionFor builds the sealing session for a stored channel from its secret+role.
+func SessionFor(secret, role string) (Session, error) {
+	s, err := cc.NewSession(secret, cc.Role(role))
+	if err != nil {
+		return nil, err
+	}
+	return s, nil // *clientcrypto.Session satisfies the Session interface (Seal/Open)
+}

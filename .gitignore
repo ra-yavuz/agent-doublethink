@@ -1,0 +1,18 @@
+# Internal planning / process docs: kept locally, never published.
+# (Same hygiene as the doublethink repo: DESIGN/RESEARCH/GOAL stay untracked.)
+docs/DESIGN.md
+docs/RESEARCH.md
+docs/GOAL.md
+
+# Local development module resolution (resolves the sibling doublethink checkout).
+# End users and CI build from go.mod alone, so this must never be published.
+go.work
+go.work.sum
+
+# Local build artifacts
+/claude-doublethink
+/dist/
+*.exe
+
+# Local runtime buffer
+.claude-doublethink/
