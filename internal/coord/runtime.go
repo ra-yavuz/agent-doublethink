@@ -24,11 +24,23 @@ type Runtime struct {
 	secret  string
 	role    dtclient.Role
 
+	// attach dials and authenticates one WebSocket. Defaults to the real broker
+	// client; injectable so runtime tests can run without a network.
+	attach func(ctx context.Context) (wsConn, error)
+
 	mu      sync.Mutex
-	conn    *dtclient.Conn
+	conn    wsConn
 	session Session // sealing/opening, derived from secret+role
 	running bool
 	lastErr error
+}
+
+// wsConn is the minimal connection surface the runtime needs, satisfied by
+// *dtclient.Conn. Kept as an interface so tests can inject a fake connection.
+type wsConn interface {
+	Publish(ctx context.Context, ciphertext []byte) error
+	Receive(ctx context.Context) (string, []byte, error)
+	Close() error
 }
 
 // Session is the minimal sealing interface coord needs, satisfied by
@@ -48,19 +60,27 @@ func NewRuntime(store *Store, st *State, sess Session) (*Runtime, error) {
 	c := dtclient.New(st.Server)
 	c.AccountID = st.AccountID
 	c.AccountKey = st.AccountKey
-	return &Runtime{
+	rt := &Runtime{
 		store:   store,
 		client:  c,
 		channel: st.Channel,
 		secret:  st.Secret,
 		role:    dtclient.Role(st.Role),
 		session: sess,
-	}, nil
+	}
+	rt.attach = func(ctx context.Context) (wsConn, error) {
+		return c.Attach(ctx, rt.channel, rt.secret, 0)
+	}
+	return rt, nil
 }
 
-// Start attaches the WebSocket (catching up from the digest's HighSeq) and spawns
-// the background reader that folds inbound beats into the digest. It is idempotent:
-// a second Start while running is a no-op.
+// Start attaches the WebSocket and replays the broker's whole retained window
+// (after_seq=0). The broker never tells clients its sequence numbers, so there is
+// no resumable cursor; instead, replayed beats are deduplicated by envelope id in
+// foldOne, which makes the full replay idempotent and self-healing across broker
+// restarts and retention resets. The replay is bounded by the broker's catch-up
+// cap and the channel's retention window. Idempotent: a second Start while
+// running is a no-op.
 func (r *Runtime) Start(ctx context.Context) error {
 	r.mu.Lock()
 	if r.running {
@@ -69,11 +89,7 @@ func (r *Runtime) Start(ctx context.Context) error {
 	}
 	r.mu.Unlock()
 
-	st, err := r.store.Load(r.channel)
-	if err != nil {
-		return err
-	}
-	conn, err := r.client.Attach(ctx, r.channel, r.secret, st.Digest.HighSeq)
+	conn, err := r.attach(ctx)
 	if err != nil {
 		return err
 	}
@@ -85,17 +101,25 @@ func (r *Runtime) Start(ctx context.Context) error {
 }
 
 // foldOne folds a single received beat into the persisted digest under the store
-// lock semantics (load-modify-save). Seq is assigned monotonically from the stored
-// HighSeq when the broker frame did not carry one, so ordering and idempotency hold.
-func (r *Runtime) foldOne(beat *Beat) {
+// lock semantics (load-modify-save). Replayed envelopes (id already seen) are
+// skipped, so a full-window catch-up never folds a beat twice. Seq is assigned
+// monotonically from the stored HighSeq, purely as the local ordering/read cursor
+// (it has no relation to the broker's sequence).
+func (r *Runtime) foldOne(id string, beat *Beat) {
 	st, err := r.store.Load(r.channel)
 	if err != nil {
+		return
+	}
+	if id != "" && st.Seen(id) {
 		return
 	}
 	if beat.Seq == 0 {
 		beat.Seq = st.Digest.HighSeq + 1
 	}
 	st.Digest.Fold([]*Beat{beat})
+	if id != "" {
+		st.MarkSeen(id)
+	}
 	_ = r.store.Save(st)
 }
 
@@ -164,25 +188,48 @@ var drainTimeout = 1500 * time.Millisecond
 // folding each into the persisted digest, until the channel goes idle for
 // drainTimeout. This makes the tool reads (State/Inbox) deterministic: they fold
 // what the broker has before reading the store, instead of racing a background
-// goroutine. A connection error ends the drain (the next tool call reconnects).
+// goroutine.
+//
+// Connection lifecycle is handled honestly here, because the websocket library
+// closes the whole connection when a read context expires: an idle timeout
+// therefore ALSO leaves a dead connection behind, and it must be dropped so the
+// next operation reattaches instead of reading a corpse forever. A non-timeout
+// read error means the connection died earlier (idle drop by the broker or an
+// intermediary); Drain reattaches once and keeps draining, so the current tool
+// call still sees whatever the broker holds.
 func (r *Runtime) Drain(ctx context.Context) {
-	r.mu.Lock()
-	conn := r.conn
-	r.mu.Unlock()
-	if conn == nil {
-		return
-	}
+	reattached := false
 	for {
+		r.mu.Lock()
+		conn := r.conn
+		r.mu.Unlock()
+		if conn == nil {
+			return
+		}
 		rctx, cancel := context.WithTimeout(ctx, drainTimeout)
-		raw, err := conn.Receive(rctx)
+		id, raw, err := conn.Receive(rctx)
 		cancel()
 		if err != nil {
 			if errors.Is(err, dtclient.ErrSkippableFrame) {
 				continue
 			}
-			// Timeout (idle) or a real read error: stop draining. A genuine
-			// connection drop is picked up and reconnected on the next tool call.
-			return
+			if errors.Is(err, context.DeadlineExceeded) {
+				// Idle: the digest is up to date. The expired read context has
+				// closed the connection under us, so drop it for reattach.
+				r.dropConn()
+				return
+			}
+			// Real read error: the connection was already dead. Reattach once
+			// (full-window replay + id dedup makes this lossless) and continue.
+			r.dropConn()
+			if reattached {
+				return
+			}
+			reattached = true
+			if err := r.Start(ctx); err != nil {
+				return
+			}
+			continue
 		}
 		plain, err := r.session.Open(raw)
 		if err != nil {
@@ -192,7 +239,7 @@ func (r *Runtime) Drain(ctx context.Context) {
 		if err != nil {
 			continue
 		}
-		r.foldOne(beat)
+		r.foldOne(id, beat)
 	}
 }
 
@@ -207,8 +254,11 @@ func (r *Runtime) State() (*Digest, error) {
 	return &d, nil
 }
 
-// Inbox returns the folded digest and advances the read cursor so a subsequent
-// per-turn hook stays silent until something new arrives. Used by peer_inbox.
+// Inbox returns the folded digest, advances the read cursor so a subsequent
+// per-turn hook stays silent until something new arrives, and clears the
+// transient lists (decisions, blockers, questions, divergence flags) now that
+// they have been delivered. The plan survives: it is current state, not an
+// event. Used by peer_inbox.
 func (r *Runtime) Inbox() (*Digest, error) {
 	st, err := r.store.Load(r.channel)
 	if err != nil {
@@ -216,6 +266,7 @@ func (r *Runtime) Inbox() (*Digest, error) {
 	}
 	d := st.Digest
 	st.LastReadSeq = st.Digest.HighSeq
+	st.Digest.ClearTransient()
 	if err := r.store.Save(st); err != nil {
 		return nil, err
 	}

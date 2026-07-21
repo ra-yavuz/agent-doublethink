@@ -112,6 +112,11 @@ func (d *Digest) Empty() bool {
 		len(d.Questions) == 0 && len(d.Divergences) == 0
 }
 
+// maxListItems bounds each transient digest list (newest kept). The lists are
+// cleared when the agent reads its inbox; the cap only guards against a burst or
+// a full replay-window rebuild flooding an agent's context.
+const maxListItems = 50
+
 // Fold applies a batch of received beats onto a digest, updating the plan (last
 // wins) and appending the rest. Beats with Seq <= the digest's HighSeq are skipped
 // as already folded, so Fold is idempotent across reconnects/catch-up.
@@ -127,18 +132,35 @@ func (d *Digest) Fold(beats []*Beat) {
 		case KindPlan:
 			d.Plan = b.Body
 		case KindDecision:
-			d.Decisions = append(d.Decisions, b.Body)
+			d.Decisions = trimList(append(d.Decisions, b.Body))
 		case KindBlocker:
-			d.Blockers = append(d.Blockers, b.Body)
+			d.Blockers = trimList(append(d.Blockers, b.Body))
 		case KindQuestion:
-			d.Questions = append(d.Questions, b.Body)
+			d.Questions = trimList(append(d.Questions, b.Body))
 		case KindDivergence:
-			d.Divergences = append(d.Divergences, b.Body)
+			d.Divergences = trimList(append(d.Divergences, b.Body))
 		}
 		if b.Seq > d.HighSeq {
 			d.HighSeq = b.Seq
 		}
 	}
+}
+
+// trimList keeps the newest maxListItems entries.
+func trimList(items []string) []string {
+	if n := len(items); n > maxListItems {
+		return items[n-maxListItems:]
+	}
+	return items
+}
+
+// ClearTransient drops the read-once lists (decisions, blockers, questions,
+// divergence flags) after they have been delivered to the agent, keeping the plan
+// (current state, last-write-wins) and the fold cursor. This is what peer_inbox's
+// "mark it read" means: the next read starts from an empty slate instead of
+// replaying weeks of history into the agent's context.
+func (d *Digest) ClearTransient() {
+	d.Decisions, d.Blockers, d.Questions, d.Divergences = nil, nil, nil, nil
 }
 
 // OneLine renders the digest as a single short line suitable for a per-turn hook

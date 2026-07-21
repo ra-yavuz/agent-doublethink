@@ -306,30 +306,33 @@ func (cn *Conn) Publish(ctx context.Context, ciphertext []byte) error {
 }
 
 // Receive blocks for the next inbound frame (catch-up or live), parses the
-// envelope, and returns the decoded sealed ciphertext bytes (the base64 payload,
-// decoded). The caller decrypts with its recv key. Broker control/error frames
-// (which carry a non-decodable or empty payload) are surfaced as an error so the
-// caller can skip them.
-func (cn *Conn) Receive(ctx context.Context) ([]byte, error) {
+// envelope, and returns the envelope id plus the decoded sealed ciphertext bytes
+// (the base64 payload, decoded). The id is the publisher's random envelope id;
+// the broker replays stored frames verbatim and never exposes its own sequence
+// numbers, so the id is the only stable identity a client has for replay
+// deduplication. The caller decrypts with its recv key. Broker control/error
+// frames (which carry a non-decodable or empty payload) are surfaced as an error
+// so the caller can skip them.
+func (cn *Conn) Receive(ctx context.Context) (string, []byte, error) {
 	_, data, err := cn.ws.Read(ctx)
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	var env envelope
 	if err := json.Unmarshal(data, &env); err != nil {
-		return nil, fmt.Errorf("%w: not an envelope: %v", ErrSkippableFrame, err)
+		return "", nil, fmt.Errorf("%w: not an envelope: %v", ErrSkippableFrame, err)
 	}
 	if env.Type == "error" {
-		return nil, fmt.Errorf("%w: broker error frame: %s", ErrSkippableFrame, env.Payload)
+		return "", nil, fmt.Errorf("%w: broker error frame: %s", ErrSkippableFrame, env.Payload)
 	}
 	if env.Payload == "" {
-		return nil, fmt.Errorf("%w: empty payload", ErrSkippableFrame)
+		return "", nil, fmt.Errorf("%w: empty payload", ErrSkippableFrame)
 	}
 	sealed, err := base64.StdEncoding.DecodeString(env.Payload)
 	if err != nil {
-		return nil, fmt.Errorf("%w: payload not base64: %v", ErrSkippableFrame, err)
+		return "", nil, fmt.Errorf("%w: payload not base64: %v", ErrSkippableFrame, err)
 	}
-	return sealed, nil
+	return env.ID, sealed, nil
 }
 
 // ErrSkippableFrame marks an inbound frame that is content-level malformed or a
